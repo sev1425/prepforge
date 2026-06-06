@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+/* 
+ * PREPFORGE DESIGN SYSTEM
+ * Tailwind v4 uses standard CSS variables instead of tailwind.config.js
+ */
+
+@theme {
+  /* Color Palette - Maroon Monochromatic Theme with Light Peach Background */
+  --color-primary: #a64d55; /* Medium Maroon - Primary accent */
+  --color-primary-hover: #8b3f47; /* Dark Maroon - Hover state */
+  --color-secondary: #c97a82; /* Light Maroon - Secondary accent */
+  
+  --color-bg-dark: #fff5f0; /* Light peach - Main background */
+  --color-bg-card: #fffaf7; /* Very light peach - Card background */
+  --color-bg-elevated: #fff0e8; /* Soft peach - Elevated elements */
+  
+  --color-text-main: #5c3a3f; /* Dark maroon text - Main text */
+  --color-text-muted: #9a8085; /* Muted maroon - Secondary text */
+  
+  --color-success: #a64d55; /* Medium Maroon - Success state */
+  --color-warning: #c97a82; /* Light Maroon - Warning state */
+  --color-danger: #8b3f47; /* Dark Maroon - Danger state */
+
+  /* Fonts */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Fira Code', ui-monospace, monospace;
+}
+
+/* Base Styles */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  
+  body {
+    @apply bg-[var(--color-bg-dark)] text-[var(--color-text-main)] font-sans antialiased min-h-screen overflow-x-hidden;
+    /* Light peach gradient background */
+    background: linear-gradient(135deg, #fff5f0 0%, #fff0e8 50%, #fffaf7 100%);
+    background-attachment: fixed;
+  }
+}
+
+/* Custom Utilities for micro-animations and glassmorphism */
+@layer utilities {
+  .glass-panel {
+    @apply bg-[rgba(252,251,250,0.9)] backdrop-blur-xl border border-[rgba(166,77,85,0.2)] shadow-sm rounded-2xl;
+  }
+  
+  .glass-panel-hover {
+    @apply hover:bg-[rgba(252,251,250,0.95)] hover:border-[rgba(166,77,85,0.4)] hover:-translate-y-1 transition-all duration-300 cursor-pointer;
+  }
+
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-[#a64d55] via-[#8b3f47] to-[#c97a82];
+  }
+
+  /* Maroon accent utilities */
+  .accent-gold {
+    @apply text-[#a64d55];
+  }
+
+  .border-gold {
+    @apply border-[#a64d55];
+  }
+
+  .bg-gold-glow {
+    @apply bg-[rgba(166,77,85,0.1)];
+  }
+
+  /* Smooth button transitions */
+  .btn-elegant {
+    @apply px-6 py-3 rounded-xl font-medium transition-all duration-300 ease-out;
+    background: linear-gradient(135deg, #a64d55 0%, #8b3f47 100%);
+    @apply text-white hover:shadow-lg hover:shadow-[rgba(166,77,85,0.2)] hover:-translate-y-0.5;
+  }
+
+  .btn-elegant-outline {
+    @apply px-6 py-3 rounded-xl font-medium transition-all duration-300 border-2 border-[#a64d55] text-[#a64d55];
+    @apply hover:bg-[rgba(166,77,85,0.08)] hover:shadow-lg hover:shadow-[rgba(166,77,85,0.15)];
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-[#d9ccc8] rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-[#a64d55];
+  }
+}
