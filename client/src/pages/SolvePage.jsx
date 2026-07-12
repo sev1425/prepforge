@@ -94,13 +94,13 @@ export default function SolvePage() {
 
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col bg-[#f8f3f0]">
-      {/* Top bar */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-white border-b border-gray-200">
+      {/* Top bar – glassmorphism */}
+      <div className="flex items-center justify-between px-4 py-2.5 glass-nav border-b border-[#a64d55]/10">
         <button
           onClick={() => navigate('/questions')}
-          className="text-sm text-[#a64d55] hover:text-[#8b3f47] font-medium transition-colors"
+          className="flex items-center gap-1.5 text-sm text-[#a64d55] hover:text-[#8b3f47] font-semibold transition-colors"
         >
-          ← All Problems
+          <span>←</span> All Problems
         </button>
         <div className="flex items-center gap-2">
           <select
