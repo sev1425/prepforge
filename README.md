@@ -1,6 +1,6 @@
 # 🚀 PrepForge
 
-PrepForge is a modern, full-stack Data Structures and Algorithms (DSA) preparation tracker and code execution platform. Designed with a premium glassmorphism UI, it helps students and engineers track their coding journey, evaluate solutions, and maintain their daily problem-solving streaks.
+PrepForge is a modern, full-stack **MERN** (MongoDB, Express.js, React, Node.js) Data Structures and Algorithms (DSA) preparation tracker and code execution platform. Designed with a premium glassmorphism UI, it helps students and engineers track their coding journey, evaluate solutions, and maintain their daily problem-solving streaks.
 
 ---
 
