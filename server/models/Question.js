@@ -24,6 +24,11 @@ const questionSchema = new mongoose.Schema(
       ],
       default: [],
     },
+    solution: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     constraints: {
       type: [String],
       default: [],

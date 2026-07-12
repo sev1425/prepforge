@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import api from '../services/api'
 import CodeEditor from '../components/problems/CodeEditor'
+import { runJavascriptTests } from '../utils/evaluator'
 
 const difficultyColor = {
   Easy:   'bg-green-100 text-green-700 border border-green-300',
@@ -35,21 +36,29 @@ export default function SolvePage() {
   const [saving, setSaving]     = useState(false)
   const [added, setAdded]       = useState(false)
   const [darkEditor, setDarkEditor] = useState(false)
+  const [activeTab, setActiveTab]   = useState('description')
+  const [running, setRunning]       = useState(false)
+  const [testResult, setTestResult] = useState(null)
 
   useEffect(() => {
     const fetchQuestion = async () => {
       try {
         setLoading(true)
+        setTestResult(null)
+        setAdded(false)
+        setActiveTab('description')
         const res = await api.get(`/questions/${id}`)
         setQuestion(res.data.data)
         setCode(STARTER.javascript(res.data.data.title))
+        setLanguage('javascript')
       } catch {
-        toast.error('Could not load that question')
+        toast.error('Failed to load question')
         navigate('/questions')
       } finally {
         setLoading(false)
       }
     }
+
     fetchQuestion()
   }, [id, navigate])
 
@@ -62,6 +71,57 @@ export default function SolvePage() {
       return isStillStarter ? STARTER[lang](question?.title) : prev
     })
   }, [question])
+
+  const handleRunCode = async () => {
+    if (language !== 'javascript') {
+      toast.error('Code evaluation is currently supported for JavaScript only.')
+      return
+    }
+    
+    setRunning(true)
+    setTestResult(null)
+    
+    // Artificial delay for UX
+    await new Promise(r => setTimeout(r, 600))
+    
+    const result = runJavascriptTests(code, question.examples)
+    setTestResult(result)
+    setRunning(false)
+    
+    if (result.success) {
+      toast.success(`Success! Passed all ${result.passed} test cases.`)
+      
+      // Auto-mark as solved if not already
+      if (!added) {
+        try {
+          await api.post(`/questions/${id}/add`)
+          setAdded(true)
+        } catch (e) {
+          // Ignore if already added
+        }
+      }
+      
+      // Navigate to next question after short delay
+      setTimeout(async () => {
+        try {
+          const res = await api.get('/questions')
+          const questions = res.data.data
+          const currentIndex = questions.findIndex(q => q._id === id)
+          if (currentIndex !== -1 && currentIndex < questions.length - 1) {
+            const nextQ = questions[currentIndex + 1]
+            toast('Moving to next question...', { icon: '🚀' })
+            navigate(`/solve/${nextQ._id}`)
+          } else {
+            toast('You have reached the end of the question list!', { icon: '🎉' })
+          }
+        } catch(e) {
+          console.error(e)
+        }
+      }, 1500)
+    } else {
+      toast.error('Wrong Answer or Error. Check the test results.')
+    }
+  }
 
   const handleMarkSolved = async () => {
     try {
@@ -120,16 +180,27 @@ export default function SolvePage() {
           >
             {darkEditor ? '☀️ Light' : '🌙 Dark'}
           </button>
+          
+          <button
+            onClick={handleRunCode}
+            disabled={running}
+            className={`text-sm px-4 py-1.5 rounded-lg font-bold transition-colors ${
+              running ? 'bg-[#5c3a3f] text-white opacity-70' : 'bg-[#3d2427] hover:bg-[#5c3a3f] text-white'
+            }`}
+          >
+            {running ? 'Running...' : 'Run Code'}
+          </button>
+
           <button
             onClick={handleMarkSolved}
             disabled={saving || added}
             className={`text-sm px-4 py-1.5 rounded-lg font-medium transition-colors ${
               added
                 ? 'bg-green-50 text-green-600 cursor-default'
-                : 'bg-[#a64d55] hover:bg-[#8b3f47] text-white disabled:opacity-50'
+                : 'bg-white border border-[#a64d55] hover:bg-[#fdf6f4] text-[#a64d55] disabled:opacity-50'
             }`}
           >
-            {added ? '✓ Saved' : saving ? 'Saving…' : 'Mark Solved'}
+            {added ? '✓ Solved' : saving ? 'Saving…' : 'Mark Solved'}
           </button>
         </div>
       </div>
@@ -154,39 +225,138 @@ export default function SolvePage() {
               )}
             </div>
 
-            <div className="prose-sm text-[#3d2427] leading-relaxed whitespace-pre-wrap mb-6">
-              {question.description || 'No description provided for this question yet.'}
+            {/* Tabs */}
+            <div className="flex gap-4 border-b border-gray-200 mb-6">
+              <button
+                onClick={() => setActiveTab('description')}
+                className={`pb-2 text-sm font-semibold transition-colors border-b-2 ${
+                  activeTab === 'description' ? 'text-[#a64d55] border-[#a64d55]' : 'text-[#9a8085] border-transparent hover:text-[#5c3a3f]'
+                }`}
+              >
+                Description
+              </button>
+              <button
+                onClick={() => setActiveTab('solution')}
+                className={`pb-2 text-sm font-semibold transition-colors border-b-2 ${
+                  activeTab === 'solution' ? 'text-[#a64d55] border-[#a64d55]' : 'text-[#9a8085] border-transparent hover:text-[#5c3a3f]'
+                }`}
+              >
+                Solution
+              </button>
             </div>
 
-            {question.companies?.length > 0 && (
-              <div className="mb-6">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#9a8085] mb-2">Asked by</h3>
-                <div className="flex flex-wrap gap-2">
-                  {question.companies.map(c => (
-                    <span key={c} className="text-xs px-2.5 py-1 rounded-full bg-[#fdf6f4] text-[#a64d55] border border-[#a64d55]/20">
-                      {c}
-                    </span>
-                  ))}
+            {activeTab === 'description' ? (
+              <>
+                <div className="prose-sm text-[#3d2427] leading-relaxed whitespace-pre-wrap mb-6">
+                  {question.description || 'No description provided for this question yet.'}
                 </div>
-              </div>
-            )}
 
-            {question.link && (
-              <a
-                href={question.link}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-block text-sm text-blue-600 hover:text-blue-800 underline"
-              >
-                View original problem ↗
-              </a>
+                {question.examples?.length > 0 && (
+                  <div className="mb-6 space-y-4">
+                    <h3 className="text-sm font-bold text-[#3d2427]">Examples:</h3>
+                    {question.examples.map((ex, i) => (
+                      <div key={i} className="bg-gray-50 rounded-lg p-3 text-sm font-mono text-[#5c3a3f]">
+                        <p><strong className="text-[#a64d55]">Input:</strong> {ex.input}</p>
+                        <p><strong className="text-[#a64d55]">Output:</strong> {ex.output}</p>
+                        {ex.explanation && <p className="mt-2 text-[#9a8085] text-xs font-sans whitespace-pre-wrap"><strong>Explanation:</strong> {ex.explanation}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {question.constraints?.length > 0 && (
+                  <div className="mb-6">
+                    <h3 className="text-sm font-bold text-[#3d2427] mb-2">Constraints:</h3>
+                    <ul className="list-disc pl-5 space-y-1">
+                      {question.constraints.map((c, i) => (
+                        <li key={i} className="text-sm font-mono text-[#5c3a3f]">{c}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {question.companies?.length > 0 && (
+                  <div className="mb-6">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-[#9a8085] mb-2">Asked by</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {question.companies.map(c => (
+                        <span key={c} className="text-xs px-2.5 py-1 rounded-full bg-[#fdf6f4] text-[#a64d55] border border-[#a64d55]/20">
+                          {c}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {question.link && (
+                  <a
+                    href={question.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-block text-sm text-blue-600 hover:text-blue-800 underline mb-6"
+                  >
+                    View original problem ↗
+                  </a>
+                )}
+              </>
+            ) : (
+              <div className="prose-sm text-[#3d2427] leading-relaxed whitespace-pre-wrap">
+                {question.solution ? (
+                  <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
+                    {question.solution}
+                  </div>
+                ) : (
+                  <div className="text-center py-10 bg-gray-50 rounded-xl border border-gray-200 border-dashed">
+                    <span className="text-2xl mb-2 block">🔒</span>
+                    <p className="text-[#9a8085] font-medium">No solution provided for this question yet.</p>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>
 
         {/* Editor panel */}
-        <div className="flex-1 p-3">
-          <CodeEditor language={language} value={code} onChange={setCode} theme={darkEditor ? 'vs-dark' : 'vs-light'} />
+        <div className="flex-1 flex flex-col p-3 h-full overflow-hidden">
+          <div className="flex-1 overflow-hidden min-h-[300px]">
+            <CodeEditor language={language} value={code} onChange={setCode} theme={darkEditor ? 'vs-dark' : 'vs-light'} />
+          </div>
+
+          {/* Test Results Panel */}
+          {testResult && (
+            <div className={`mt-3 p-4 rounded-lg border ${testResult.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} shrink-0 max-h-[250px] overflow-y-auto`}>
+              <h3 className={`font-bold mb-2 ${testResult.success ? 'text-green-800' : 'text-red-800'}`}>
+                {testResult.success ? '🎉 All Test Cases Passed!' : '❌ Test Case Failed'}
+              </h3>
+              
+              {testResult.error ? (
+                <div className="text-sm font-mono bg-red-100 p-2 rounded text-red-900 whitespace-pre-wrap">
+                  {testResult.error}
+                </div>
+              ) : (
+                <div className="text-sm">
+                  <p className="mb-2 text-[#5c3a3f]">Passed {testResult.passed} / {testResult.total} cases.</p>
+                  
+                  {testResult.failedTestCase && (
+                    <div className="space-y-2 font-mono text-xs">
+                      <div>
+                        <strong className="text-red-800">Input:</strong>
+                        <div className="bg-white p-1.5 rounded border border-red-100 mt-1">{testResult.failedTestCase.input}</div>
+                      </div>
+                      <div>
+                        <strong className="text-green-700">Expected Output:</strong>
+                        <div className="bg-white p-1.5 rounded border border-red-100 mt-1">{testResult.failedTestCase.expected}</div>
+                      </div>
+                      <div>
+                        <strong className="text-red-700">Your Output:</strong>
+                        <div className="bg-white p-1.5 rounded border border-red-100 mt-1">{testResult.failedTestCase.actual}</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
