@@ -14,6 +14,7 @@ import ProblemsPage from './pages/ProblemsPage';
 import ProblemDetailPage from './pages/ProblemDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import QuestionsPage from './pages/QuestionsPage';
+import SolvePage from './pages/SolvePage';
 
 /**
  * Main App Component
@@ -85,6 +86,12 @@ function App() {
             <Route path="/questions" element={
               <ProtectedRoute>
                 <QuestionsPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/questions/:id/solve" element={
+              <ProtectedRoute>
+                <SolvePage />
               </ProtectedRoute>
             } />
 

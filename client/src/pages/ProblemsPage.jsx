@@ -3,283 +3,173 @@ import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import api from '../services/api'
 
-const difficultyColor = {
-  Easy:   'bg-green-500/20 text-green-300 border border-green-500/20',
-  Medium: 'bg-amber-500/20 text-amber-300 border border-amber-500/20',
-  Hard:   'bg-red-500/20 text-red-300 border border-red-500/20',
-}
-
-const statusColor = {
-  solved:    'bg-teal-500/20 text-teal-300 border border-teal-500/20',
-  attempted: 'bg-blue-500/20 text-blue-300 border border-blue-500/20',
-  revisit:   'bg-pink-500/20 text-pink-300 border border-pink-500/20',
-  unattempted: 'bg-slate-500/20 text-slate-300 border border-slate-500/20',
-}
-
 const TOPICS = [
-  'Arrays', 'Strings', 'Linked Lists', 'Trees', 'Graphs',
-  'Dynamic Programming', 'Sorting', 'Searching', 'Design', 'Other',
+  'All', 'Arrays', 'Strings', 'LinkedList', 'Stack', 'Queue', 'Trees', 'Graphs',
+  'Dynamic Programming', 'Greedy', 'Backtracking', 'Binary Search',
+  'Sorting', 'Hashing', 'Heap', 'Math', 'Bit Manipulation',
+  'Two Pointers', 'Sliding Window', 'Recursion', 'Other',
 ]
 
-function ProblemModal({ editingProblem, onClose, onSave, submitting }) {
+const diffStyle = {
+  Easy:   'text-green-500',
+  Medium: 'text-yellow-500',
+  Hard:   'text-red-500',
+}
+
+const statusStyle = {
+  solved:      { dot: 'bg-green-500',  label: 'Solved',      text: 'text-green-600' },
+  attempted:   { dot: 'bg-blue-500',   label: 'Attempted',   text: 'text-blue-600' },
+  revisit:     { dot: 'bg-orange-500', label: 'Revisit',     text: 'text-orange-600' },
+  unattempted: { dot: 'bg-gray-300',   label: 'Todo',        text: 'text-gray-400' },
+}
+
+function AddModal({ onClose, onSave, submitting }) {
   const [form, setForm] = useState({
-    title:      editingProblem?.title      || '',
-    topic:      editingProblem?.topic      || 'Arrays',
-    difficulty: editingProblem?.difficulty || 'Easy',
-    status:     editingProblem?.status     || 'solved',
-    notes:      editingProblem?.notes      || '',
-    link:       editingProblem?.link       || '',
+    title: '', topic: 'Arrays', difficulty: 'Easy',
+    status: 'unattempted', notes: '', link: '',
   })
 
-  const isEditing = !!editingProblem?._id
+  const handleChange = e => setForm(p => ({ ...p, [e.target.name]: e.target.value }))
 
-  const handleChange = (e) => {
-    setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
-  }
-
-  const handleSubmit = (e) => {
+  const handleSubmit = e => {
     e.preventDefault()
-    if (!form.title.trim()) {
-      toast.error('Title is required')
-      return
-    }
-    onSave(form, isEditing ? editingProblem._id : null)
+    if (!form.title.trim()) { toast.error('Title is required'); return }
+    onSave(form, null)
   }
 
   return (
-    <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white border border-[#a64d55]/20 rounded-2xl w-full max-w-md p-6 shadow-2xl"
-        onClick={e => e.stopPropagation()}
-      >
+    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={onClose}>
+      <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-semibold text-[#5c3a3f]">
-            {isEditing ? 'Edit problem' : 'Add new problem'}
-          </h2>
-          <button
-            onClick={onClose}
-            className="text-[#9a8085] hover:text-[#5c3a3f] transition-colors text-xl leading-none"
-          >
-            &times;
-          </button>
+          <h2 className="text-base font-bold text-[#3d2427]">Add Problem</h2>
+          <button onClick={onClose} className="text-[#9a8085] hover:text-[#3d2427] text-xl">×</button>
         </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="block text-xs text-[#9a8085] mb-1">Title *</label>
-            <input
-              name="title"
-              value={form.title}
-              onChange={handleChange}
+            <label className="text-xs text-[#9a8085] block mb-1">Title *</label>
+            <input name="title" value={form.title} onChange={handleChange}
               placeholder="e.g. Two Sum"
-              className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm placeholder-[#9a8085] focus:outline-none focus:border-[#a64d55] transition-colors"
-            />
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55]" />
           </div>
-
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#9a8085] mb-1">Topic</label>
-              <select
-                name="topic"
-                value={form.topic}
-                onChange={handleChange}
-                className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm focus:outline-none focus:border-[#a64d55] transition-colors"
-              >
-                {TOPICS.map(t => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
+              <label className="text-xs text-[#9a8085] block mb-1">Topic</label>
+              <select name="topic" value={form.topic} onChange={handleChange}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55]">
+                {TOPICS.filter(t => t !== 'All').map(t => <option key={t}>{t}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#9a8085] mb-1">Difficulty</label>
-              <select
-                name="difficulty"
-                value={form.difficulty}
-                onChange={handleChange}
-                className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm focus:outline-none focus:border-[#a64d55] transition-colors"
-              >
-                <option value="Easy">Easy</option>
-                <option value="Medium">Medium</option>
-                <option value="Hard">Hard</option>
+              <label className="text-xs text-[#9a8085] block mb-1">Difficulty</label>
+              <select name="difficulty" value={form.difficulty} onChange={handleChange}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55]">
+                <option>Easy</option><option>Medium</option><option>Hard</option>
               </select>
             </div>
           </div>
-
           <div>
-            <label className="block text-xs text-[#9a8085] mb-1">Status</label>
-            <select
-              name="status"
-              value={form.status}
-              onChange={handleChange}
-              className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm focus:outline-none focus:border-[#a64d55] transition-colors"
-            >
-              <option value="unattempted">Unattempted</option>
-              <option value="solved">Solved</option>
+            <label className="text-xs text-[#9a8085] block mb-1">Status</label>
+            <select name="status" value={form.status} onChange={handleChange}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55]">
+              <option value="unattempted">Todo</option>
               <option value="attempted">Attempted</option>
+              <option value="solved">Solved</option>
               <option value="revisit">Revisit</option>
             </select>
           </div>
-
           <div>
-            <label className="block text-xs text-[#9a8085] mb-1">Problem link (optional)</label>
-            <input
-              name="link"
-              value={form.link}
-              onChange={handleChange}
+            <label className="text-xs text-[#9a8085] block mb-1">LeetCode Link</label>
+            <input name="link" value={form.link} onChange={handleChange}
               placeholder="https://leetcode.com/problems/..."
-              className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm placeholder-[#9a8085] focus:outline-none focus:border-[#a64d55] transition-colors"
-            />
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55]" />
           </div>
-
           <div>
-            <label className="block text-xs text-[#9a8085] mb-1">Notes (optional)</label>
-            <textarea
-              name="notes"
-              value={form.notes}
-              onChange={handleChange}
-              rows={3}
-              placeholder="Your approach, key insight, time complexity..."
-              className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm placeholder-[#9a8085] focus:outline-none focus:border-[#a64d55] transition-colors resize-none"
-            />
+            <label className="text-xs text-[#9a8085] block mb-1">Notes</label>
+            <textarea name="notes" value={form.notes} onChange={handleChange} rows={2}
+              placeholder="Key insight, approach..."
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55] resize-none" />
           </div>
-
           <div className="flex gap-3 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 border border-[#a64d55]/30 text-[#5c3a3f] hover:text-[#a64d55] hover:border-[#a64d55]/50 rounded-lg py-2 text-sm transition-colors"
-            >
+            <button type="button" onClick={onClose}
+              className="flex-1 border border-gray-200 text-[#9a8085] rounded-lg py-2 text-sm hover:border-[#a64d55]/40 transition-colors">
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex-1 bg-[#a64d55] hover:bg-[#8b3f47] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg py-2 text-sm font-medium transition-colors"
-            >
-              {submitting ? 'Saving...' : isEditing ? 'Save changes' : 'Add problem'}
+            <button type="submit" disabled={submitting}
+              className="flex-1 bg-[#a64d55] hover:bg-[#8b3f47] text-white rounded-lg py-2 text-sm font-medium disabled:opacity-50 transition-colors">
+              {submitting ? 'Adding...' : 'Add Problem'}
             </button>
           </div>
         </form>
       </div>
     </div>
   )
+}
+
+function EditModal({ problem, onClose, onSave, submitting }) {
+  const [form, setForm] = useState({
+    title: problem.title, topic: problem.topic, difficulty: problem.difficulty,
+    status: problem.status, notes: problem.notes || '', link: problem.link || '',
+  })
+  const handleChange = e => setForm(p => ({ ...p, [e.target.name]: e.target.value }))
+  const handleSubmit = e => { e.preventDefault(); onSave(form, problem._id) }
 
   return (
-    <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white border border-[#a64d55]/20 rounded-2xl w-full max-w-md p-6 shadow-2xl"
-        onClick={e => e.stopPropagation()}
-      >
+    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={onClose}>
+      <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-semibold text-[#5c3a3f]">
-            {isEditing ? 'Edit problem' : 'Add new problem'}
-          </h2>
-          <button
-            onClick={onClose}
-            className="text-[#9a8085] hover:text-[#5c3a3f] transition-colors text-xl leading-none"
-          >
-            &times;
-          </button>
+          <h2 className="text-base font-bold text-[#3d2427]">Edit Problem</h2>
+          <button onClick={onClose} className="text-[#9a8085] hover:text-[#3d2427] text-xl">×</button>
         </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="block text-xs text-[#9a8085] mb-1">Title *</label>
-            <input
-              name="title"
-              value={form.title}
-              onChange={handleChange}
-              placeholder="e.g. Two Sum"
-              className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm placeholder-[#9a8085] focus:outline-none focus:border-[#a64d55] transition-colors"
-            />
+            <label className="text-xs text-[#9a8085] block mb-1">Title</label>
+            <input name="title" value={form.title} onChange={handleChange}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55]" />
           </div>
-
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#9a8085] mb-1">Topic</label>
-              <select
-                name="topic"
-                value={form.topic}
-                onChange={handleChange}
-                className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm focus:outline-none focus:border-[#a64d55] transition-colors"
-              >
-                {TOPICS.map(t => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
+              <label className="text-xs text-[#9a8085] block mb-1">Topic</label>
+              <select name="topic" value={form.topic} onChange={handleChange}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55]">
+                {TOPICS.filter(t => t !== 'All').map(t => <option key={t}>{t}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#9a8085] mb-1">Difficulty</label>
-              <select
-                name="difficulty"
-                value={form.difficulty}
-                onChange={handleChange}
-                className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm focus:outline-none focus:border-[#a64d55] transition-colors"
-              >
-                <option value="Easy">Easy</option>
-                <option value="Medium">Medium</option>
-                <option value="Hard">Hard</option>
+              <label className="text-xs text-[#9a8085] block mb-1">Difficulty</label>
+              <select name="difficulty" value={form.difficulty} onChange={handleChange}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55]">
+                <option>Easy</option><option>Medium</option><option>Hard</option>
               </select>
             </div>
           </div>
-
           <div>
-            <label className="block text-xs text-[#9a8085] mb-1">Status</label>
-            <select
-              name="status"
-              value={form.status}
-              onChange={handleChange}
-              className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm focus:outline-none focus:border-[#a64d55] transition-colors"
-            >
-              <option value="solved">Solved</option>
+            <label className="text-xs text-[#9a8085] block mb-1">Status</label>
+            <select name="status" value={form.status} onChange={handleChange}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55]">
+              <option value="unattempted">Todo</option>
               <option value="attempted">Attempted</option>
+              <option value="solved">Solved</option>
               <option value="revisit">Revisit</option>
             </select>
           </div>
-
           <div>
-            <label className="block text-xs text-[#9a8085] mb-1">Problem link (optional)</label>
-            <input
-              name="link"
-              value={form.link}
-              onChange={handleChange}
-              placeholder="https://leetcode.com/problems/..."
-              className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm placeholder-[#9a8085] focus:outline-none focus:border-[#a64d55] transition-colors"
-            />
+            <label className="text-xs text-[#9a8085] block mb-1">LeetCode Link</label>
+            <input name="link" value={form.link} onChange={handleChange}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55]" />
           </div>
-
           <div>
-            <label className="block text-xs text-[#9a8085] mb-1">Notes (optional)</label>
-            <textarea
-              name="notes"
-              value={form.notes}
-              onChange={handleChange}
-              rows={3}
-              placeholder="Your approach, key insight, time complexity..."
-              className="w-full bg-[#fffaf7] border border-[#a64d55]/20 rounded-lg px-3 py-2 text-[#5c3a3f] text-sm placeholder-[#9a8085] focus:outline-none focus:border-[#a64d55] transition-colors resize-none"
-            />
+            <label className="text-xs text-[#9a8085] block mb-1">Notes</label>
+            <textarea name="notes" value={form.notes} onChange={handleChange} rows={2}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#3d2427] focus:outline-none focus:border-[#a64d55] resize-none" />
           </div>
-
           <div className="flex gap-3 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 border border-[#a64d55]/30 text-[#5c3a3f] hover:text-[#a64d55] hover:border-[#a64d55]/50 rounded-lg py-2 text-sm transition-colors"
-            >
+            <button type="button" onClick={onClose}
+              className="flex-1 border border-gray-200 text-[#9a8085] rounded-lg py-2 text-sm hover:border-[#a64d55]/40 transition-colors">
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex-1 bg-[#a64d55] hover:bg-[#8b3f47] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg py-2 text-sm font-medium transition-colors"
-            >
-              {submitting ? 'Saving...' : isEditing ? 'Save changes' : 'Add problem'}
+            <button type="submit" disabled={submitting}
+              className="flex-1 bg-[#a64d55] hover:bg-[#8b3f47] text-white rounded-lg py-2 text-sm font-medium disabled:opacity-50 transition-colors">
+              {submitting ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
         </form>
@@ -290,34 +180,33 @@ function ProblemModal({ editingProblem, onClose, onSave, submitting }) {
 
 export default function ProblemsPage() {
   const navigate = useNavigate()
-  const [problems, setProblems]     = useState([])
-  const [loading, setLoading]       = useState(true)
+  const [problems, setProblems]         = useState([])
+  const [loading, setLoading]           = useState(true)
+  const [search, setSearch]             = useState('')
   const [topicFilter, setTopicFilter]   = useState('All')
   const [diffFilter, setDiffFilter]     = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
-  const [editingProblem, setEditingProblem] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [deletingId, setDeletingId] = useState(null)
+  const [showAdd, setShowAdd]           = useState(false)
+  const [editProblem, setEditProblem]   = useState(null)
+  const [submitting, setSubmitting]     = useState(false)
+  const [deletingId, setDeletingId]     = useState(null)
 
-  const isModalOpen = editingProblem !== null
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchProblems()
+  }, [])
 
   const fetchProblems = async () => {
     try {
       setLoading(true)
       const res = await api.get('/problems')
-      console.log('API Response:', res.data) // Debug log
       setProblems(res.data.data)
-    } catch (err) {
-      console.error('Fetch error:', err) // Debug log
+    } catch {
       toast.error('Failed to load problems')
     } finally {
       setLoading(false)
     }
   }
-
-  useEffect(() => {
-    fetchProblems()
-  }, [])
 
   const handleSave = async (formData, id) => {
     try {
@@ -325,13 +214,14 @@ export default function ProblemsPage() {
       if (id) {
         const res = await api.put(`/problems/${id}`, formData)
         setProblems(prev => prev.map(p => p._id === id ? res.data.data : p))
-        toast.success('Problem updated')
+        toast.success('Updated!')
+        setEditProblem(null)
       } else {
         const res = await api.post('/problems', formData)
         setProblems(prev => [res.data.data, ...prev])
         toast.success('Problem added!')
+        setShowAdd(false)
       }
-      setEditingProblem(null)
     } catch (err) {
       toast.error(err.response?.data?.message || 'Something went wrong')
     } finally {
@@ -340,183 +230,252 @@ export default function ProblemsPage() {
   }
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this problem? This cannot be undone.')) return
+    // Replace window.confirm with a styled toast confirmation
+    const confirmed = await new Promise(resolve => {
+      toast(
+        (t) => (
+          <span className="flex flex-col gap-2">
+            <span className="font-medium text-[#3d2427]">Delete this problem?</span>
+            <div className="flex gap-2">
+              <button
+                onClick={() => { toast.dismiss(t.id); resolve(true); }}
+                className="px-3 py-1 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 transition-colors"
+              >
+                Yes, Delete
+              </button>
+              <button
+                onClick={() => { toast.dismiss(t.id); resolve(false); }}
+                className="px-3 py-1 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </span>
+        ),
+        { duration: 10000, style: { background: '#fff', border: '1px solid #f3b8b8' } }
+      );
+    });
+    if (!confirmed) return;
     try {
       setDeletingId(id)
       await api.delete(`/problems/${id}`)
       setProblems(prev => prev.filter(p => p._id !== id))
-      toast.success('Problem deleted')
-    } catch (err) {
+      toast.success('Deleted')
+    } catch {
       toast.error('Failed to delete')
     } finally {
       setDeletingId(null)
     }
   }
 
+  const solved = problems.filter(p => p.status === 'solved').length
+  const attempted = problems.filter(p => p.status === 'attempted').length
+
   const filtered = problems.filter(p => {
     if (topicFilter  !== 'All' && p.topic      !== topicFilter)  return false
     if (diffFilter   !== 'All' && p.difficulty !== diffFilter)   return false
     if (statusFilter !== 'All' && p.status     !== statusFilter) return false
+    if (search && !p.title.toLowerCase().includes(search.toLowerCase())) return false
     return true
   })
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 max-w-6xl mx-auto">
-
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[#5c3a3f]">My Problems</h1>
-          <p className="text-[#9a8085] text-sm mt-1">
-            {problems.length} total &middot; {problems.filter(p => p.status === 'solved').length} solved
-          </p>
+    <div className="min-h-screen bg-[#f8f3f0]">
+      {/* Header */}
+      <div className="max-w-5xl mx-auto px-4 pt-6 pb-2">
+        {/* Title row */}
+        <div className="flex items-start justify-between mb-4">
+          <div>
+            <h1 className="text-xl font-bold text-[#3d2427]">My Problems</h1>
+            <div className="flex gap-3 mt-1">
+              <span className="text-xs text-[#9a8085]">{problems.length} total</span>
+              <span className="text-xs text-green-600 font-medium">{solved} solved</span>
+              <span className="text-xs text-blue-600 font-medium">{attempted} attempted</span>
+            </div>
+          </div>
+          <button
+            onClick={() => setShowAdd(true)}
+            className="flex items-center gap-1.5 bg-[#a64d55] hover:bg-[#8b3f47] text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+          >
+            <span className="text-lg leading-none">+</span> Add Problem
+          </button>
         </div>
-        <button
-          onClick={() => setEditingProblem({})}
-          className="bg-[#a64d55] hover:bg-[#8b3f47] text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-        >
-          + Add new
-        </button>
-      </div>
 
-      <div className="flex flex-wrap gap-3 mb-5">
-        <select
-          value={topicFilter}
-          onChange={e => setTopicFilter(e.target.value)}
-          className="bg-white border border-[#a64d55]/20 text-[#5c3a3f] text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#a64d55]"
-        >
-          <option value="All">All topics</option>
-          {TOPICS.map(t => (
-            <option key={t} value={t}>{t}</option>
+        {/* Stats strip */}
+        <div className="grid grid-cols-4 gap-3 mb-4">
+          {[
+            { label: 'Todo',      count: problems.filter(p => p.status === 'unattempted').length, color: 'text-gray-400' },
+            { label: 'Attempted', count: attempted, color: 'text-blue-500' },
+            { label: 'Solved',    count: solved,    color: 'text-green-500' },
+            { label: 'Revisit',   count: problems.filter(p => p.status === 'revisit').length,    color: 'text-orange-500' },
+          ].map(s => (
+            <div key={s.label} className="bg-white rounded-xl px-3 py-2.5 border border-gray-100 text-center">
+              <p className={`text-xl font-bold ${s.color}`}>{s.count}</p>
+              <p className="text-[10px] text-[#9a8085] mt-0.5">{s.label}</p>
+            </div>
           ))}
-        </select>
+        </div>
 
-        <select
-          value={diffFilter}
-          onChange={e => setDiffFilter(e.target.value)}
-          className="bg-white border border-[#a64d55]/20 text-[#5c3a3f] text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#a64d55]"
-        >
-          <option value="All">All difficulties</option>
-          <option value="Easy">Easy</option>
-          <option value="Medium">Medium</option>
-          <option value="Hard">Hard</option>
-        </select>
+        {/* Search */}
+        <div className="relative mb-3">
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9a8085]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            type="text"
+            placeholder="Search my problems..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-[#3d2427] placeholder-[#9a8085] focus:outline-none focus:border-[#a64d55]/60"
+          />
+        </div>
 
-        <select
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-          className="bg-white border border-[#a64d55]/20 text-[#5c3a3f] text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#a64d55]"
-        >
-          <option value="All">All statuses</option>
-          <option value="unattempted">Unattempted</option>
-          <option value="solved">Solved</option>
-          <option value="attempted">Attempted</option>
-          <option value="revisit">Revisit</option>
-        </select>
+        {/* Filters row */}
+        <div className="flex gap-2 flex-wrap mb-4">
+          {/* Difficulty */}
+          {['All', 'Easy', 'Medium', 'Hard'].map(d => (
+            <button key={d} onClick={() => setDiffFilter(d)}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                diffFilter === d
+                  ? d === 'All' ? 'bg-[#3d2427] text-white'
+                  : d === 'Easy' ? 'bg-green-500 text-white'
+                  : d === 'Medium' ? 'bg-yellow-500 text-white'
+                  : 'bg-red-500 text-white'
+                  : 'bg-white border border-gray-200 text-[#5c3a3f] hover:border-[#a64d55]/40'
+              }`}>
+              {d}
+            </button>
+          ))}
+          <div className="w-px bg-gray-200 self-stretch" />
+          {/* Status */}
+          {[
+            { val: 'All', label: 'All Status' },
+            { val: 'unattempted', label: 'Todo' },
+            { val: 'attempted', label: 'Attempted' },
+            { val: 'solved', label: 'Solved' },
+            { val: 'revisit', label: 'Revisit' },
+          ].map(s => (
+            <button key={s.val} onClick={() => setStatusFilter(s.val)}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                statusFilter === s.val
+                  ? 'bg-[#a64d55] text-white'
+                  : 'bg-white border border-gray-200 text-[#5c3a3f] hover:border-[#a64d55]/40'
+              }`}>
+              {s.label}
+            </button>
+          ))}
+        </div>
 
-        <span className="text-[#9a8085] text-sm self-center ml-auto">
-          {filtered.length} result{filtered.length !== 1 ? 's' : ''}
-        </span>
+        {/* Topic chips */}
+        <div className="flex gap-2 flex-wrap mb-4">
+          {TOPICS.map(t => (
+            <button key={t} onClick={() => setTopicFilter(t)}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                topicFilter === t
+                  ? 'bg-[#a64d55] text-white'
+                  : 'bg-white border border-gray-200 text-[#5c3a3f] hover:border-[#a64d55]/40'
+              }`}>
+              {t}
+            </button>
+          ))}
+        </div>
+
+        <p className="text-xs text-[#9a8085] mb-3">{filtered.length} result{filtered.length !== 1 ? 's' : ''}</p>
       </div>
 
-      {loading ? (
-        <div className="flex justify-center py-24">
-          <div className="w-8 h-8 border-4 border-[#a64d55] border-t-transparent rounded-full animate-spin" />
-        </div>
-
-      ) : filtered.length === 0 ? (
-        <div className="text-center py-24">
-          <p className="text-[#9a8085] text-lg">
-            {problems.length === 0 ? 'No problems yet.' : 'No results match your filters.'}
-          </p>
-          {problems.length === 0 && (
-            <p className="text-[#9a8085] text-sm mt-2">
-              Click &quot;+ Add new&quot; to log your first problem.
+      {/* Problem List */}
+      <div className="max-w-5xl mx-auto px-4 pb-24">
+        {loading ? (
+          <div className="flex justify-center py-24">
+            <div className="w-7 h-7 border-4 border-[#a64d55] border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-24">
+            <p className="text-[#9a8085]">
+              {problems.length === 0 ? 'No problems yet. Click "+ Add Problem" to get started.' : 'No results match your filters.'}
             </p>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            {/* Table header */}
+            <div className="grid grid-cols-[36px_1fr_90px_90px_80px_90px] gap-2 px-4 py-2.5 border-b border-gray-100 bg-gray-50 text-xs font-medium text-[#9a8085]">
+              <span>#</span>
+              <span>Title</span>
+              <span>Topic</span>
+              <span>Difficulty</span>
+              <span>Status</span>
+              <span className="text-right">Actions</span>
+            </div>
 
-      ) : (
-        <div className="rounded-xl overflow-hidden border border-[#a64d55]/20 bg-white shadow-sm">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-[#a64d55]/5 border-b border-[#a64d55]/20">
-              <tr>
-                <th className="px-4 py-3 text-[#5c3a3f] font-medium">Title</th>
-                <th className="px-4 py-3 text-[#5c3a3f] font-medium hidden sm:table-cell">Topic</th>
-                <th className="px-4 py-3 text-[#5c3a3f] font-medium">Difficulty</th>
-                <th className="px-4 py-3 text-[#5c3a3f] font-medium">Status</th>
-                <th className="px-4 py-3 text-[#5c3a3f] font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#a64d55]/10">
-              {filtered.map(problem => (
-                <tr
-                  key={problem._id}
-                  className="bg-white hover:bg-[#a64d55]/5 transition-colors"
+            {filtered.map((p, idx) => {
+              const s = statusStyle[p.status] || statusStyle.unattempted
+              return (
+                <div
+                  key={p._id}
+                  className={`grid grid-cols-[36px_1fr_90px_90px_80px_90px] gap-2 px-4 py-3.5 items-center border-b border-gray-50 hover:bg-[#fdf6f4] transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}`}
                 >
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => navigate(`/problems/${problem._id}`)}
-                      className="text-[#a64d55] hover:text-[#8b3f47] font-medium transition-colors"
-                    >
-                      {problem.title}
-                    </button>
-                    {problem.link && (
-                      <a
-                        href={problem.link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs text-[#a64d55]/80 hover:text-[#a64d55] transition-colors block mt-1"
-                      >
-                        View problem
-                      </a>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-[#5c3a3f] hidden sm:table-cell">
-                    {problem.topic}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${difficultyColor[problem.difficulty]}`}>
-                      {problem.difficulty}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColor[problem.status]}`}>
-                      {problem.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
+                  {/* # */}
+                  <span className="text-xs text-[#9a8085] font-mono">{idx + 1}</span>
+
+                  {/* Title */}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <div className={`w-2 h-2 rounded-full flex-shrink-0 ${s.dot}`} />
                       <button
-                        onClick={() => setEditingProblem(problem)}
-                        className="text-[#9a8085] hover:text-[#a64d55] transition-colors text-xs font-medium"
+                        onClick={() => navigate(`/problems/${p._id}`)}
+                        className="text-sm font-medium text-[#3d2427] hover:text-[#a64d55] transition-colors truncate text-left"
                       >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(problem._id)}
-                        disabled={deletingId === problem._id}
-                        className="text-[#9a8085] hover:text-red-600 transition-colors text-xs font-medium disabled:opacity-40"
-                      >
-                        {deletingId === problem._id ? '...' : 'Delete'}
+                        {p.title}
                       </button>
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+                    {p.link && (
+                      <a href={p.link} target="_blank" rel="noreferrer"
+                        className="text-[10px] text-[#a64d55]/60 hover:text-[#a64d55] ml-3.5 transition-colors">
+                        LeetCode ↗
+                      </a>
+                    )}
+                  </div>
 
-      {isModalOpen && (
-        <ProblemModal
-          editingProblem={editingProblem}
-          onClose={() => setEditingProblem(null)}
-          onSave={handleSave}
-          submitting={submitting}
-        />
-      )}
+                  {/* Topic */}
+                  <span className="text-[11px] text-[#5c3a3f] truncate">{p.topic}</span>
 
+                  {/* Difficulty */}
+                  <span className={`text-xs font-semibold ${diffStyle[p.difficulty]}`}>
+                    {p.difficulty}
+                  </span>
+
+                  {/* Status */}
+                  <span className={`text-xs font-medium ${s.text}`}>{s.label}</span>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-2 justify-end">
+                    <button
+                      onClick={() => setEditProblem(p)}
+                      className="text-[#9a8085] hover:text-[#a64d55] text-xs font-medium transition-colors"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDelete(p._id)}
+                      disabled={deletingId === p._id}
+                      className="text-[#9a8085] hover:text-red-500 text-xs font-medium transition-colors disabled:opacity-40"
+                    >
+                      {deletingId === p._id ? '...' : 'Del'}
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {showAdd && (
+        <AddModal onClose={() => setShowAdd(false)} onSave={handleSave} submitting={submitting} />
+      )}
+      {editProblem && (
+        <EditModal problem={editProblem} onClose={() => setEditProblem(null)} onSave={handleSave} submitting={submitting} />
+      )}
     </div>
   )
 }

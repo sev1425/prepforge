@@ -68,7 +68,31 @@ export default function ProblemDetailPage() {
   }
 
   const handleDelete = async () => {
-    if (!window.confirm('Delete this problem? This cannot be undone.')) return
+    const confirmed = await new Promise(resolve => {
+      toast(
+        (t) => (
+          <span className="flex flex-col gap-2">
+            <span className="font-medium text-[#3d2427]">Delete this problem? This cannot be undone.</span>
+            <div className="flex gap-2">
+              <button
+                onClick={() => { toast.dismiss(t.id); resolve(true); }}
+                className="px-3 py-1 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 transition-colors"
+              >
+                Yes, Delete
+              </button>
+              <button
+                onClick={() => { toast.dismiss(t.id); resolve(false); }}
+                className="px-3 py-1 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </span>
+        ),
+        { duration: 10000, style: { background: '#fff', border: '1px solid #f3b8b8' } }
+      );
+    });
+    if (!confirmed) return;
     try {
       setDeleting(true)
       await api.delete(`/problems/${id}`)

@@ -14,6 +14,20 @@ const questionSchema = new mongoose.Schema(
       trim: true,
       maxlength: [2000, 'Description cannot exceed 2000 characters'],
     },
+    examples: {
+      type: [
+        {
+          input: { type: String, required: true },
+          output: { type: String, required: true },
+          explanation: { type: String },
+        },
+      ],
+      default: [],
+    },
+    constraints: {
+      type: [String],
+      default: [],
+    },
     topic: {
       type: String,
       required: [true, 'Topic is required'],
@@ -63,6 +77,10 @@ const questionSchema = new mongoose.Schema(
       type: String,
       enum: ['High', 'Medium', 'Low'],
       default: 'Medium',
+    },
+    acceptanceRate: {
+      type: Number,
+      default: 50,
     },
   },
   {

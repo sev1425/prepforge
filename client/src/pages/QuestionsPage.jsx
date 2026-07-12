@@ -1,37 +1,35 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import api from '../services/api'
 
-const difficultyColor = {
-  Easy:   'bg-green-500/20 text-green-300 border border-green-500/20',
-  Medium: 'bg-amber-500/20 text-amber-300 border border-amber-500/20',
-  Hard:   'bg-red-500/20 text-red-300 border border-red-500/20',
-}
-
-const frequencyColor = {
-  High: 'bg-purple-500/20 text-purple-300 border border-purple-500/20',
-  Medium: 'bg-blue-500/20 text-blue-300 border border-blue-500/20',
-  Low: 'bg-gray-500/20 text-gray-300 border border-gray-500/20',
-}
-
 const TOPICS = [
-  'Arrays', 'Strings', 'LinkedList', 'Stack', 'Queue', 'Trees', 'Graphs',
-  'Dynamic Programming', 'Greedy', 'Backtracking', 'Binary Search', 'Sorting',
-  'Hashing', 'Heap', 'Math', 'Bit Manipulation', 'Two Pointers', 'Sliding Window',
-  'Recursion', 'Other',
+  'All', 'Arrays', 'Strings', 'LinkedList', 'Stack', 'Queue', 'Trees', 'Graphs',
+  'Dynamic Programming', 'Greedy', 'Backtracking', 'Binary Search',
+  'Sorting', 'Hashing', 'Heap', 'Math', 'Bit Manipulation',
+  'Two Pointers', 'Sliding Window', 'Recursion', 'Other',
 ]
 
+const diffStyle = {
+  Easy:   'text-green-500',
+  Medium: 'text-yellow-500',
+  Hard:   'text-red-500',
+}
+
 export default function QuestionsPage() {
-  const [questions, setQuestions] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [topicFilter, setTopicFilter] = useState('All')
-  const [diffFilter, setDiffFilter] = useState('All')
-  const [adding, setAdding] = useState({})
+  const navigate = useNavigate()
+  const [questions, setQuestions]       = useState([])
+  const [loading, setLoading]           = useState(true)
+  const [topicFilter, setTopicFilter]   = useState('All')
+  const [diffFilter, setDiffFilter]     = useState('All')
+  const [search, setSearch]             = useState('')
+  const [adding, setAdding]             = useState({})
   const [userProblems, setUserProblems] = useState([])
 
   useEffect(() => {
     fetchQuestions()
     fetchUserProblems()
+    // eslint-disable-next-line react-hooks/set-state-in-effect
   }, [])
 
   const fetchQuestions = async () => {
@@ -39,7 +37,7 @@ export default function QuestionsPage() {
       setLoading(true)
       const res = await api.get('/questions')
       setQuestions(res.data.data)
-    } catch (err) {
+    } catch {
       toast.error('Failed to load questions')
     } finally {
       setLoading(false)
@@ -50,144 +48,191 @@ export default function QuestionsPage() {
     try {
       const res = await api.get('/problems')
       setUserProblems(res.data.data.map(p => p.title))
-    } catch (err) {
-      console.error('Failed to load user problems')
+    } catch {
+      // silent
     }
   }
 
-  const handleAddQuestion = async (questionId, title) => {
+  const handleAdd = async (q) => {
     try {
-      setAdding(prev => ({ ...prev, [questionId]: true }))
-      await api.post(`/questions/${questionId}/add`)
-      setUserProblems(prev => [...prev, title])
-      toast.success('Problem added to your list!')
+      setAdding(prev => ({ ...prev, [q._id]: true }))
+      await api.post(`/questions/${q._id}/add`)
+      setUserProblems(prev => [...prev, q.title])
+      toast.success(`Added "${q.title}" to My Problems!`)
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to add problem')
+      toast.error(err.response?.data?.error || 'Failed to add')
     } finally {
-      setAdding(prev => ({ ...prev, [questionId]: false }))
+      setAdding(prev => ({ ...prev, [q._id]: false }))
     }
   }
+
+  // Topic counts
+  const topicCounts = questions.reduce((acc, q) => {
+    acc[q.topic] = (acc[q.topic] || 0) + 1
+    return acc
+  }, {})
 
   const filtered = questions.filter(q => {
     if (topicFilter !== 'All' && q.topic !== topicFilter) return false
-    if (diffFilter !== 'All' && q.difficulty !== diffFilter) return false
+    if (diffFilter  !== 'All' && q.difficulty !== diffFilter) return false
+    if (search && !q.title.toLowerCase().includes(search.toLowerCase())) return false
     return true
   })
 
-  const isInUserList = (title) => userProblems.includes(title)
+  const isAdded = (title) => userProblems.includes(title)
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 max-w-6xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#5c3a3f]">DSA Questions Library</h1>
-        <p className="text-[#9a8085] text-sm mt-1">
-          Browse and add questions to your learning list
-        </p>
-      </div>
+    <div className="min-h-screen bg-[#f8f3f0]">
+      {/* Header */}
+      <div className="max-w-5xl mx-auto px-4 pt-6 pb-2">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h1 className="text-xl font-bold text-[#3d2427]">Problems</h1>
+            <p className="text-xs text-[#9a8085] mt-0.5">{filtered.length} / {questions.length} problems</p>
+          </div>
+          {/* Difficulty filter */}
+          <div className="flex gap-2">
+            {['All', 'Easy', 'Medium', 'Hard'].map(d => (
+              <button
+                key={d}
+                onClick={() => setDiffFilter(d)}
+                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                  diffFilter === d
+                    ? d === 'All'    ? 'bg-[#3d2427] text-white'
+                    : d === 'Easy'   ? 'bg-green-500 text-white'
+                    : d === 'Medium' ? 'bg-yellow-500 text-white'
+                                     : 'bg-red-500 text-white'
+                    : 'bg-white border border-gray-200 text-[#9a8085] hover:border-[#a64d55]/40'
+                }`}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        </div>
 
-      <div className="flex flex-wrap gap-3 mb-5">
-        <select
-          value={topicFilter}
-          onChange={e => setTopicFilter(e.target.value)}
-          className="bg-white border border-[#a64d55]/20 text-[#5c3a3f] text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#a64d55]"
-        >
-          <option value="All">All topics</option>
+        {/* Search bar */}
+        <div className="relative mb-4">
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9a8085]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            type="text"
+            placeholder="Search problems..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-[#3d2427] placeholder-[#9a8085] focus:outline-none focus:border-[#a64d55]/60"
+          />
+        </div>
+
+        {/* Topic chips */}
+        <div className="flex gap-2 flex-wrap mb-4">
           {TOPICS.map(t => (
-            <option key={t} value={t}>{t}</option>
+            <button
+              key={t}
+              onClick={() => setTopicFilter(t)}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
+                topicFilter === t
+                  ? 'bg-[#a64d55] text-white'
+                  : 'bg-white border border-gray-200 text-[#5c3a3f] hover:border-[#a64d55]/40'
+              }`}
+            >
+              {t}
+              {t !== 'All' && topicCounts[t] ? (
+                <span className={`ml-1 text-[10px] ${topicFilter === t ? 'opacity-70' : 'text-[#9a8085]'}`}>
+                  {topicCounts[t]}
+                </span>
+              ) : null}
+            </button>
           ))}
-        </select>
-
-        <select
-          value={diffFilter}
-          onChange={e => setDiffFilter(e.target.value)}
-          className="bg-white border border-[#a64d55]/20 text-[#5c3a3f] text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#a64d55]"
-        >
-          <option value="All">All difficulties</option>
-          <option value="Easy">Easy</option>
-          <option value="Medium">Medium</option>
-          <option value="Hard">Hard</option>
-        </select>
-
-        <span className="text-[#9a8085] text-sm self-center ml-auto">
-          {filtered.length} question{filtered.length !== 1 ? 's' : ''}
-        </span>
+        </div>
       </div>
 
-      {loading ? (
-        <div className="flex justify-center py-24">
-          <div className="w-8 h-8 border-4 border-[#a64d55] border-t-transparent rounded-full animate-spin" />
-        </div>
+      {/* Problem List */}
+      <div className="max-w-5xl mx-auto px-4 pb-24">
+        {loading ? (
+          <div className="flex justify-center py-24">
+            <div className="w-7 h-7 border-4 border-[#a64d55] border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-24 text-[#9a8085]">No problems match your filters.</div>
+        ) : (
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            {/* Table header */}
+            <div className="grid grid-cols-[40px_1fr_90px_90px_180px] gap-2 px-4 py-2.5 border-b border-gray-100 bg-gray-50">
+              <span className="text-xs font-medium text-[#9a8085]">#</span>
+              <span className="text-xs font-medium text-[#9a8085]">Title</span>
+              <span className="text-xs font-medium text-[#9a8085]">Acceptance</span>
+              <span className="text-xs font-medium text-[#9a8085]">Difficulty</span>
+              <span className="text-xs font-medium text-[#9a8085] text-right">Action</span>
+            </div>
 
-      ) : filtered.length === 0 ? (
-        <div className="text-center py-24">
-          <p className="text-[#9a8085] text-lg">No questions match your filters.</p>
-        </div>
+            {filtered.map((q, idx) => {
+              const added = isAdded(q.title)
+              return (
+                <div
+                  key={q._id}
+                  className={`grid grid-cols-[40px_1fr_90px_90px_180px] gap-2 px-4 py-3.5 items-center border-b border-gray-50 hover:bg-[#fdf6f4] transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}`}
+                >
+                  {/* # */}
+                  <span className="text-xs text-[#9a8085] font-mono">{idx + 1}</span>
 
-      ) : (
-        <div className="rounded-xl overflow-hidden border border-[#a64d55]/20 bg-white shadow-sm">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-[#a64d55]/5 border-b border-[#a64d55]/20">
-              <tr>
-                <th className="px-4 py-3 text-[#5c3a3f] font-medium">Title</th>
-                <th className="px-4 py-3 text-[#5c3a3f] font-medium hidden sm:table-cell">Topic</th>
-                <th className="px-4 py-3 text-[#5c3a3f] font-medium">Difficulty</th>
-                <th className="px-4 py-3 text-[#5c3a3f] font-medium hidden md:table-cell">Frequency</th>
-                <th className="px-4 py-3 text-[#5c3a3f] font-medium text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#a64d55]/10">
-              {filtered.map(question => {
-                const inUserList = isInUserList(question.title)
-                return (
-                  <tr key={question._id} className="bg-white hover:bg-[#a64d55]/5 transition-colors">
-                    <td className="px-4 py-3">
-                      <div>
-                        <p className="font-medium text-[#5c3a3f]">{question.title}</p>
-                        {question.link && (
-                          <a
-                            href={question.link}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-xs text-[#a64d55]/80 hover:text-[#a64d55] transition-colors"
-                          >
-                            View on LeetCode
-                          </a>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-[#5c3a3f] hidden sm:table-cell text-xs">
-                      {question.topic}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${difficultyColor[question.difficulty]}`}>
-                        {question.difficulty}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${frequencyColor[question.frequency]}`}>
-                        {question.frequency}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-center">
+                  {/* Title + companies */}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
                       <button
-                        onClick={() => handleAddQuestion(question._id, question.title)}
-                        disabled={adding[question._id] || inUserList}
-                        className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-                          inUserList
-                            ? 'bg-green-500/20 text-green-300 border border-green-500/20 cursor-not-allowed'
-                            : 'bg-[#a64d55] hover:bg-[#8b3f47] text-white disabled:opacity-50 disabled:cursor-not-allowed'
-                        }`}
+                        onClick={() => navigate(`/questions/${q._id}/solve`)}
+                        className="text-sm font-medium text-[#3d2427] hover:text-[#a64d55] transition-colors truncate text-left"
                       >
-                        {inUserList ? '✓ Added' : adding[question._id] ? 'Adding...' : 'Add'}
+                        {q.title}
                       </button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                      {q.frequency === 'High' && (
+                        <span className="text-[10px] bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded font-medium hidden sm:inline">🔥 Hot</span>
+                      )}
+                    </div>
+                    {q.companies?.length > 0 && (
+                      <p className="text-[10px] text-[#9a8085] mt-0.5 truncate">
+                        {q.companies.slice(0, 3).join(' · ')}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Acceptance */}
+                  <span className="text-xs text-[#5c3a3f]">
+                    {q.acceptanceRate?.toFixed(1) ?? '—'}%
+                  </span>
+
+                  {/* Difficulty */}
+                  <span className={`text-xs font-semibold ${diffStyle[q.difficulty]}`}>
+                    {q.difficulty}
+                  </span>
+
+                  {/* Action */}
+                  <div className="flex justify-end gap-2">
+                    <button
+                      onClick={() => navigate(`/questions/${q._id}/solve`)}
+                      className="text-xs px-3 py-1 rounded-lg font-medium bg-[#3d2427] hover:bg-[#2a1a1c] text-white transition-colors"
+                    >
+                      Solve
+                    </button>
+                    <button
+                      onClick={() => !added && handleAdd(q)}
+                      disabled={adding[q._id] || added}
+                      className={`text-xs px-3 py-1 rounded-lg font-medium transition-colors ${
+                        added
+                          ? 'text-green-600 bg-green-50 cursor-default'
+                          : 'bg-[#a64d55] hover:bg-[#8b3f47] text-white disabled:opacity-50'
+                      }`}
+                    >
+                      {added ? '✓ Added' : adding[q._id] ? '...' : '+ Add'}
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
