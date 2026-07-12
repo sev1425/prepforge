@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { motion, AnimatePresence } from 'framer-motion'
 import api from '../services/api'
 
 const TOPICS = [
@@ -39,7 +40,13 @@ function AddModal({ onClose, onSave, submitting }) {
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 10 }}
+        className="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl" 
+        onClick={e => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-bold text-[#3d2427]">Add Problem</h2>
           <button onClick={onClose} className="text-[#9a8085] hover:text-[#3d2427] text-xl">×</button>
@@ -100,7 +107,7 @@ function AddModal({ onClose, onSave, submitting }) {
             </button>
           </div>
         </form>
-      </div>
+      </motion.div>
     </div>
   )
 }
@@ -115,7 +122,13 @@ function EditModal({ problem, onClose, onSave, submitting }) {
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 10 }}
+        className="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl" 
+        onClick={e => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-bold text-[#3d2427]">Edit Problem</h2>
           <button onClick={onClose} className="text-[#9a8085] hover:text-[#3d2427] text-xl">×</button>
@@ -173,7 +186,7 @@ function EditModal({ problem, onClose, onSave, submitting }) {
             </button>
           </div>
         </form>
-      </div>
+      </motion.div>
     </div>
   )
 }
@@ -302,19 +315,31 @@ export default function ProblemsPage() {
         </div>
 
         {/* Stats strip */}
-        <div className="grid grid-cols-4 gap-3 mb-4">
+        <motion.div 
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="grid grid-cols-4 gap-3 mb-4"
+        >
           {[
             { label: 'Todo',      count: problems.filter(p => p.status === 'unattempted').length, color: 'text-gray-400' },
             { label: 'Attempted', count: attempted, color: 'text-blue-500' },
             { label: 'Solved',    count: solved,    color: 'text-green-500' },
             { label: 'Revisit',   count: problems.filter(p => p.status === 'revisit').length,    color: 'text-orange-500' },
-          ].map(s => (
-            <div key={s.label} className="bg-white rounded-xl px-3 py-2.5 border border-gray-100 text-center">
+          ].map((s, i) => (
+            <motion.div 
+              key={s.label}
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: i * 0.1, duration: 0.3 }}
+              whileHover={{ y: -2 }}
+              className="bg-white rounded-xl px-3 py-2.5 border border-gray-100 text-center shadow-sm cursor-default"
+            >
               <p className={`text-xl font-bold ${s.color}`}>{s.count}</p>
               <p className="text-[10px] text-[#9a8085] mt-0.5">{s.label}</p>
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
 
         {/* Search */}
         <div className="relative mb-3">
@@ -407,65 +432,72 @@ export default function ProblemsPage() {
               <span className="text-right">Actions</span>
             </div>
 
-            {filtered.map((p, idx) => {
-              const s = statusStyle[p.status] || statusStyle.unattempted
-              return (
-                <div
-                  key={p._id}
-                  className={`grid grid-cols-[36px_1fr_90px_90px_80px_90px] gap-2 px-4 py-3.5 items-center border-b border-gray-50 hover:bg-[#fdf6f4] transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}`}
-                >
-                  {/* # */}
-                  <span className="text-xs text-[#9a8085] font-mono">{idx + 1}</span>
+            <AnimatePresence>
+              {filtered.map((p, idx) => {
+                const s = statusStyle[p.status] || statusStyle.unattempted
+                return (
+                  <motion.div
+                    layout
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    transition={{ duration: 0.2 }}
+                    key={p._id}
+                    className={`grid grid-cols-[36px_1fr_90px_90px_80px_90px] gap-2 px-4 py-3.5 items-center border-b border-gray-50 hover:bg-[#fdf6f4] transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}`}
+                  >
+                    {/* # */}
+                    <span className="text-xs text-[#9a8085] font-mono">{idx + 1}</span>
 
-                  {/* Title */}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <div className={`w-2 h-2 rounded-full flex-shrink-0 ${s.dot}`} />
+                    {/* Title */}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <div className={`w-2 h-2 rounded-full flex-shrink-0 ${s.dot}`} />
+                        <button
+                          onClick={() => navigate(`/problems/${p._id}`)}
+                          className="text-sm font-medium text-[#3d2427] hover:text-[#a64d55] transition-colors truncate text-left"
+                        >
+                          {p.title}
+                        </button>
+                      </div>
+                      {p.link && (
+                        <a href={p.link} target="_blank" rel="noreferrer"
+                          className="text-[10px] text-[#a64d55]/60 hover:text-[#a64d55] ml-3.5 transition-colors">
+                          LeetCode ↗
+                        </a>
+                      )}
+                    </div>
+
+                    {/* Topic */}
+                    <span className="text-[11px] text-[#5c3a3f] truncate">{p.topic}</span>
+
+                    {/* Difficulty */}
+                    <span className={`text-xs font-semibold ${diffStyle[p.difficulty]}`}>
+                      {p.difficulty}
+                    </span>
+
+                    {/* Status */}
+                    <span className={`text-xs font-medium ${s.text}`}>{s.label}</span>
+
+                    {/* Actions */}
+                    <div className="flex items-center gap-2 justify-end">
                       <button
-                        onClick={() => navigate(`/problems/${p._id}`)}
-                        className="text-sm font-medium text-[#3d2427] hover:text-[#a64d55] transition-colors truncate text-left"
+                        onClick={() => setEditProblem(p)}
+                        className="text-[#9a8085] hover:text-[#a64d55] text-xs font-medium transition-colors"
                       >
-                        {p.title}
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(p._id)}
+                        disabled={deletingId === p._id}
+                        className="text-[#9a8085] hover:text-red-500 text-xs font-medium transition-colors disabled:opacity-40"
+                      >
+                        {deletingId === p._id ? '...' : 'Del'}
                       </button>
                     </div>
-                    {p.link && (
-                      <a href={p.link} target="_blank" rel="noreferrer"
-                        className="text-[10px] text-[#a64d55]/60 hover:text-[#a64d55] ml-3.5 transition-colors">
-                        LeetCode ↗
-                      </a>
-                    )}
-                  </div>
-
-                  {/* Topic */}
-                  <span className="text-[11px] text-[#5c3a3f] truncate">{p.topic}</span>
-
-                  {/* Difficulty */}
-                  <span className={`text-xs font-semibold ${diffStyle[p.difficulty]}`}>
-                    {p.difficulty}
-                  </span>
-
-                  {/* Status */}
-                  <span className={`text-xs font-medium ${s.text}`}>{s.label}</span>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-2 justify-end">
-                    <button
-                      onClick={() => setEditProblem(p)}
-                      className="text-[#9a8085] hover:text-[#a64d55] text-xs font-medium transition-colors"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(p._id)}
-                      disabled={deletingId === p._id}
-                      className="text-[#9a8085] hover:text-red-500 text-xs font-medium transition-colors disabled:opacity-40"
-                    >
-                      {deletingId === p._id ? '...' : 'Del'}
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
+                  </motion.div>
+                )
+              })}
+            </AnimatePresence>
           </div>
         )}
       </div>
